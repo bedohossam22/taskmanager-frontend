@@ -15,6 +15,50 @@ const SORT_OPTIONS = [
   { value: "alpha", label: "A → Z" },
 ];
 const PRIORITY_WEIGHT = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+const DEADLINE_PRESETS = [
+  { label: "Today", offset: 0 },
+  { label: "Tomorrow", offset: 1 },
+  { label: "+7d", offset: 7 },
+];
+
+function getOffsetDateString(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function DeadlinePresets({ value, onChange }) {
+  return (
+    <div className="deadline-presets">
+      {DEADLINE_PRESETS.map(({ label, offset }) => {
+        const target = getOffsetDateString(offset);
+        return (
+          <button
+            key={label}
+            type="button"
+            className={`preset-btn ${value === target ? 'active' : ''}`}
+            onClick={() => onChange(target)}
+          >
+            {label}
+          </button>
+        );
+      })}
+      {value && (
+        <button
+          type="button"
+          className="preset-btn preset-clear"
+          onClick={() => onChange("")}
+          title="Clear deadline"
+        >
+          ×
+        </button>
+      )}
+    </div>
+  );
+}
 
 function parseSubtasks(jsonStr) {
   try {
@@ -484,20 +528,20 @@ function App() {
       });
   };
 
-      const saveTaskUpdate = (updatedTask, successMessage, errorMessage) => {
-        return fetch(`${API}/${updatedTask.id}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
+  const saveTaskUpdate = (updatedTask, successMessage, errorMessage) => {
+    return fetch(`${API}/${updatedTask.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(updatedTask)
-        })
-          .then(async r => {
-            const data = await r.json();
-            if (!r.ok) {
-              throw new Error(data.title || data.error || errorMessage);
-            }
-            return data;
-          })
-          .then(saved => {
+    })
+      .then(async r => {
+        const data = await r.json();
+        if (!r.ok) {
+          throw new Error(data.title || data.error || errorMessage);
+        }
+        return data;
+      })
+      .then(saved => {
         setTasks(prev => prev.map(t => t.id === saved.id ? saved : t));
         if (successMessage) showToast(successMessage);
         return saved;
@@ -654,12 +698,15 @@ function App() {
             placeholder="Description (optional)"
             className="input-desc"
           />
-          <input
-            type="date"
-            value={deadline}
-            onChange={(e) => setDeadline(e.target.value)}
-            title="Set a deadline"
-          />
+          <div className="deadline-picker-group">
+            <input
+              type="date"
+              value={deadline}
+              onChange={(e) => setDeadline(e.target.value)}
+              title="Set a deadline"
+            />
+            <DeadlinePresets value={deadline} onChange={setDeadline} />
+          </div>
           <select value={priority} onChange={(e) => setPriority(e.target.value)} className="select-priority">
             {PRIORITY_OPTIONS.map(p => (
               <option key={p} value={p}>{PRIORITY_EMOJI[p]} {p}</option>
@@ -791,7 +838,10 @@ function App() {
                       <input type="text" value={editDescription} onChange={(e) => setEditDescription(e.target.value)} placeholder="Description" />
                     </div>
                     <div className="edit-row">
-                      <input type="date" value={editDeadline} onChange={(e) => setEditDeadline(e.target.value)} />
+                      <div className="deadline-picker-group">
+                        <input type="date" value={editDeadline} onChange={(e) => setEditDeadline(e.target.value)} />
+                        <DeadlinePresets value={editDeadline} onChange={setEditDeadline} />
+                      </div>
                       <select value={editPriority} onChange={(e) => setEditPriority(e.target.value)}>
                         {PRIORITY_OPTIONS.map(p => (
                           <option key={p} value={p}>{PRIORITY_EMOJI[p]} {p}</option>
@@ -818,125 +868,125 @@ function App() {
                         <div className="task-title-row">
                           <span className="task-title">{task.title}</span>
                           {task.pinned && <span className="pinned-badge" title="Pinned to top">📌 Pinned</span>}
-                            <button
-                              type="button"
-                              className={`priority-badge priority-${(task.priority || 'MEDIUM').toLowerCase()}`}
-                              onClick={(e) => handleCyclePriority(task, e)}
-                              title="Click to cycle priority"
-                            >
-                              {PRIORITY_EMOJI[task.priority] || "🟡"} {task.priority || "MEDIUM"}
-                        </button>
-                      </div>
-                      <div className="task-meta">
-                        {task.description && <span className="task-description">{task.description}</span>}
-                        {task.deadline && (
-                          <span className={`task-deadline ${isOverdue(task) ? 'overdue-text' : ''}`}>
-                            📅 {formatDate(task.deadline)} · {daysUntil(task.deadline)}
-                          </span>
-                        )}
-                        {task.category && <span className="task-category">🏷️ {task.category}</span>}
-                        {subtasks.length > 0 && (
-                          <span className="subtasks-counter">
-                            ☑️ {completedSubtasks}/{subtasks.length} subtasks
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="task-actions">
-                      <button
-                        className={`btn-icon btn-pin ${task.pinned ? 'active-pin' : ''}`}
-                        onClick={() => handleTogglePin(task)}
-                        title={task.pinned ? "Unpin task" : "Pin task to top"}
-                      >
-                        📌
-                      </button>
-                      <button className="btn-icon btn-duplicate" onClick={() => handleDuplicateTask(task)} title="Duplicate Task">📋</button>
-                      <button className="btn-icon btn-edit" onClick={() => startEditing(task)} title="Edit">✏️</button>
-                      {confirmDelete === task.id ? (
-                        <div className="confirm-delete">
-                          <button className="btn-confirm-yes" onClick={() => handleDeleteTask(task.id)}>Yes</button>
-                          <button className="btn-confirm-no" onClick={() => setConfirmDelete(null)}>No</button>
-                        </div>
-                      ) : (
-                        <button className="btn-icon btn-delete" onClick={() => setConfirmDelete(task.id)} title="Delete">🗑️</button>
-                      )}
-                    </div>
-                  </div>
-
-                            {/* Subtasks Section */}
-                <div className="subtasks-section">
-                  {subtasks.length > 0 && (
-                    <div className="subtasks-list">
-                      {subtasks.map(st => (
-                        <div key={st.id} className={`subtask-item ${st.completed ? 'completed' : ''}`}>
-                          <input
-                            type="checkbox"
-                            checked={st.completed}
-                            onChange={() => handleToggleSubtask(task, st.id)}
-                          />
-                          <span className="subtask-text">{st.title}</span>
                           <button
-                            className="btn-del-subtask"
-                            onClick={() => handleDeleteSubtask(task, st.id)}
-                            title="Delete subtask"
+                            type="button"
+                            className={`priority-badge priority-${(task.priority || 'MEDIUM').toLowerCase()}`}
+                            onClick={(e) => handleCyclePriority(task, e)}
+                            title="Click to cycle priority"
                           >
-                            ×
+                            {PRIORITY_EMOJI[task.priority] || "🟡"} {task.priority || "MEDIUM"}
                           </button>
                         </div>
-                      ))}
+                        <div className="task-meta">
+                          {task.description && <span className="task-description">{task.description}</span>}
+                          {task.deadline && (
+                            <span className={`task-deadline ${isOverdue(task) ? 'overdue-text' : ''}`}>
+                              📅 {formatDate(task.deadline)} · {daysUntil(task.deadline)}
+                            </span>
+                          )}
+                          {task.category && <span className="task-category">🏷️ {task.category}</span>}
+                          {subtasks.length > 0 && (
+                            <span className="subtasks-counter">
+                              ☑️ {completedSubtasks}/{subtasks.length} subtasks
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="task-actions">
+                        <button
+                          className={`btn-icon btn-pin ${task.pinned ? 'active-pin' : ''}`}
+                          onClick={() => handleTogglePin(task)}
+                          title={task.pinned ? "Unpin task" : "Pin task to top"}
+                        >
+                          📌
+                        </button>
+                        <button className="btn-icon btn-duplicate" onClick={() => handleDuplicateTask(task)} title="Duplicate Task">📋</button>
+                        <button className="btn-icon btn-edit" onClick={() => startEditing(task)} title="Edit">✏️</button>
+                        {confirmDelete === task.id ? (
+                          <div className="confirm-delete">
+                            <button className="btn-confirm-yes" onClick={() => handleDeleteTask(task.id)}>Yes</button>
+                            <button className="btn-confirm-no" onClick={() => setConfirmDelete(null)}>No</button>
+                          </div>
+                        ) : (
+                          <button className="btn-icon btn-delete" onClick={() => setConfirmDelete(task.id)} title="Delete">🗑️</button>
+                        )}
+                      </div>
                     </div>
-                  )}
 
-                  {/* Add subtask input */}
-                  <form className="add-subtask-form" onSubmit={(e) => handleAddSubtask(task, e)}>
-                    <input
-                      type="text"
-                      value={newSubtaskInputs[task.id] || ""}
-                      onChange={(e) => setNewSubtaskInputs(prev => ({ ...prev, [task.id]: e.target.value }))}
-                      placeholder="+ Add subtask / checklist item…"
-                      className="subtask-input"
-                    />
-                    {Boolean((newSubtaskInputs[task.id] || "").trim()) && (
-                      <button type="submit" className="btn-add-subtask">Add</button>
-                    )}
-                  </form>
-                </div>
-              </div>
-            )
-          }
-                      </li>
-      );
-                  })}
-    </ul>
-  )
-}
+                    {/* Subtasks Section */}
+                    <div className="subtasks-section">
+                      {subtasks.length > 0 && (
+                        <div className="subtasks-list">
+                          {subtasks.map(st => (
+                            <div key={st.id} className={`subtask-item ${st.completed ? 'completed' : ''}`}>
+                              <input
+                                type="checkbox"
+                                checked={st.completed}
+                                onChange={() => handleToggleSubtask(task, st.id)}
+                              />
+                              <span className="subtask-text">{st.title}</span>
+                              <button
+                                className="btn-del-subtask"
+                                onClick={() => handleDeleteSubtask(task, st.id)}
+                                title="Delete subtask"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
 
-{/* Footer controls: Clear completed, Export, Import */ }
-<div className="footer-actions">
-  {completedCount > 0 && (
-    <button className="btn-clear-completed" onClick={handleClearCompleted}>
-      🧹 Clear {completedCount} completed
-    </button>
-  )}
-  <div className="backup-actions">
-    <button className="btn-secondary" onClick={handleExportJSON} title="Download tasks as JSON">
-      📥 Export Backup
-    </button>
-    <button className="btn-secondary" onClick={() => fileInputRef.current?.click()} title="Import tasks from JSON file">
-      📤 Import Backup
-    </button>
-    <input
-      type="file"
-      ref={fileInputRef}
-      style={{ display: "none" }}
-      accept=".json,application/json"
-      onChange={handleImportJSON}
-    />
-  </div>
-</div>
-            </div >
-          );
+                      {/* Add subtask input */}
+                      <form className="add-subtask-form" onSubmit={(e) => handleAddSubtask(task, e)}>
+                        <input
+                          type="text"
+                          value={newSubtaskInputs[task.id] || ""}
+                          onChange={(e) => setNewSubtaskInputs(prev => ({ ...prev, [task.id]: e.target.value }))}
+                          placeholder="+ Add subtask / checklist item…"
+                          className="subtask-input"
+                        />
+                        {Boolean((newSubtaskInputs[task.id] || "").trim()) && (
+                          <button type="submit" className="btn-add-subtask">Add</button>
+                        )}
+                      </form>
+                    </div>
+                  </div>
+                )
+                }
+              </li>
+            );
+          })}
+        </ul>
+      )
+      }
+
+      {/* Footer controls: Clear completed, Export, Import */}
+      <div className="footer-actions">
+        {completedCount > 0 && (
+          <button className="btn-clear-completed" onClick={handleClearCompleted}>
+            🧹 Clear {completedCount} completed
+          </button>
+        )}
+        <div className="backup-actions">
+          <button className="btn-secondary" onClick={handleExportJSON} title="Download tasks as JSON">
+            📥 Export Backup
+          </button>
+          <button className="btn-secondary" onClick={() => fileInputRef.current?.click()} title="Import tasks from JSON file">
+            📤 Import Backup
+          </button>
+          <input
+            type="file"
+            ref={fileInputRef}
+            style={{ display: "none" }}
+            accept=".json,application/json"
+            onChange={handleImportJSON}
+          />
+        </div>
+      </div>
+    </div >
+  );
 }
 
 export default App;

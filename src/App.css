@@ -264,6 +264,56 @@ body.dark-mode .stat-overdue {
   width: 130px;
 }
 
+.deadline-picker-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.deadline-presets {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.preset-btn {
+  padding: 5px 9px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.preset-btn:hover {
+  border-color: #667eea;
+  color: #667eea;
+}
+
+.preset-btn.active {
+  background: #667eea;
+  border-color: #667eea;
+  color: #fff;
+}
+
+.preset-btn.preset-clear {
+  padding: 5px 8px;
+  color: #e53e3e;
+}
+
+.preset-btn.preset-clear:hover {
+  border-color: #e53e3e;
+  background: #fff5f5;
+}
+
+body.dark-mode .preset-btn.preset-clear:hover {
+  background: #450a0a;
+}
+
 .btn-add {
   padding: 9px 22px;
   background: linear-gradient(135deg, #667eea, #764ba2);
