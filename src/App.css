@@ -171,6 +171,23 @@ body {
   transition: width 0.5s ease;
 }
 
+.progress-bar-fill.complete {
+  background: linear-gradient(90deg, #38a169, #48bb78);
+}
+
+.progress-compact {
+  margin-bottom: 8px;
+}
+
+.progress-compact .progress-bar-track {
+  height: 5px;
+}
+
+.progress-compact .progress-label {
+  font-size: 0.7rem;
+  margin-top: 3px;
+}
+
 .progress-label {
   text-align: right;
   font-size: 0.75rem;

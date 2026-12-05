@@ -30,6 +30,20 @@ function getOffsetDateString(days) {
   return `${yyyy}-${mm}-${dd}`;
 }
 
+function ProgressBar({ percent, label, compact = false }) {
+  return (
+    <div className={`progress-section ${compact ? 'progress-compact' : ''}`}>
+      <div className="progress-bar-track">
+        <div
+          className={`progress-bar-fill ${percent === 100 ? 'complete' : ''}`}
+          style={{ width: `${percent}%` }}
+        ></div>
+      </div>
+      {label && <div className="progress-label">{label}</div>}
+    </div>
+  );
+}
+
 function DeadlinePresets({ value, onChange }) {
   return (
     <div className="deadline-presets">
@@ -660,12 +674,10 @@ function App() {
 
       {/* Progress bar */}
       {tasks.length > 0 && (
-        <div className="progress-section">
-          <div className="progress-bar-track">
-            <div className="progress-bar-fill" style={{ width: `${progress}%` }}></div>
-          </div>
-          <div className="progress-label">{progress}% completed ({completedCount}/{tasks.length})</div>
-        </div>
+        <ProgressBar
+          percent={progress}
+          label={`${progress}% completed (${completedCount}/${tasks.length})`}
+        />
       )}
 
       {/* Stats */}
@@ -917,8 +929,14 @@ function App() {
                     {/* Subtasks Section */}
                     <div className="subtasks-section">
                       {subtasks.length > 0 && (
-                        <div className="subtasks-list">
-                          {subtasks.map(st => (
+                        <>
+                          <ProgressBar
+                            compact
+                            percent={Math.round((completedSubtasks / subtasks.length) * 100)}
+                            label={`${completedSubtasks}/${subtasks.length} subtasks (${Math.round((completedSubtasks / subtasks.length) * 100)}%)`}
+                          />
+                          <div className="subtasks-list">
+                            {subtasks.map(st => (
                             <div key={st.id} className={`subtask-item ${st.completed ? 'completed' : ''}`}>
                               <input
                                 type="checkbox"
@@ -933,9 +951,10 @@ function App() {
                               >
                                 ×
                               </button>
-                            </div>
-                          ))}
-                        </div>
+                              </div>
+                            ))}
+                          </div>
+                        </>
                       )}
 
                       {/* Add subtask input */}
